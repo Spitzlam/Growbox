@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GrowBox Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root { --transition: 0.35s cubic-bezier(0.4,0,0.2,1); }
+
+  [data-theme="dark"] {
+    --bg:#0d1117; --bg2:#161b22; --bg3:#21262d; --border:#30363d;
+    --text:#e6edf3; --text2:#8b949e; --text3:#484f58;
+    --accent:#3fb950; --accent2:#58a6ff; --accent3:#f78166; --accent4:#d29922;
+    --card-shadow:0 4px 24px rgba(0,0,0,0.5); --glow:rgba(63,185,80,0.15);
+  }
+  [data-theme="light"] {
+    --bg:#f0f4f0; --bg2:#ffffff; --bg3:#e8f0e8; --border:#c8d8c8;
+    --text:#1a2e1a; --text2:#4a6741; --text3:#9ab89a;
+    --accent:#2d7a3a; --accent2:#1a6b8a; --accent3:#c94f3a; --accent4:#a07820;
+    --card-shadow:0 4px 24px rgba(0,80,0,0.1); --glow:rgba(45,122,58,0.1);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;transition:background var(--transition),color var(--transition);overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(ellipse 80% 50% at 20% 20%,var(--glow),transparent),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(88,166,255,0.05),transparent);pointer-events:none;z-index:0;}
+
+  .app{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:24px 20px 60px;}
+
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;gap:16px;flex-wrap:wrap;}
+  .header-left{display:flex;align-items:center;gap:14px;}
+  .logo{width:44px;height:44px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 20px var(--glow);}
+  .header-title h1{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:600;letter-spacing:-0.02em;line-height:1;}
+  .header-title span{font-size:0.7rem;color:var(--text2);letter-spacing:0.1em;text-transform:uppercase;}
+  .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+
+  .theme-toggle{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:4px;display:flex;gap:2px;}
+  .theme-btn{background:none;border:none;padding:5px 10px;border-radius:16px;font-size:0.75rem;color:var(--text2);cursor:pointer;transition:all var(--transition);font-family:'DM Mono',monospace;}
+  .theme-btn.active{background:var(--accent);color:#fff;}
+
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:8px;font-family:'DM Mono',monospace;font-size:0.78rem;font-weight:500;border:1px solid var(--border);cursor:pointer;transition:all var(--transition);letter-spacing:0.02em;}
+  .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 0 16px var(--glow);}
+  .btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px);}
+  .btn-ghost{background:var(--bg2);color:var(--text2);}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+  .btn-demo{background:var(--bg3);color:var(--accent4);border-color:var(--accent4);}
+  .btn-demo.active{background:var(--accent4);color:#fff;}
+  .btn-download{background:var(--bg2);color:var(--accent2);border-color:var(--accent2);}
+  .btn-download:hover{background:var(--accent2);color:#fff;}
+
+  .status-bar{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 16px;margin-bottom:24px;font-size:0.78rem;flex-wrap:wrap;}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--text3);flex-shrink:0;}
+  .status-dot.connected{background:var(--accent);box-shadow:0 0 8px var(--accent);animation:pulse 2s infinite;}
+  .status-dot.connecting{background:var(--accent4);animation:pulse 0.8s infinite;}
+  .status-dot.demo{background:var(--accent4);box-shadow:0 0 8px var(--accent4);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+  .status-text{color:var(--text2);flex:1;}
+  .status-device{color:var(--text);font-weight:500;}
+  .status-time{color:var(--text3);margin-left:auto;}
+
+  .sensor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:24px;}
+  .sensor-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px;transition:all var(--transition);position:relative;overflow:hidden;}
+  .sensor-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--card-accent,var(--text3));border-radius:14px 14px 0 0;transition:background var(--transition);}
+  .sensor-card:hover{box-shadow:var(--card-shadow);transform:translateY(-2px);}
+  .sensor-card.inactive{opacity:0.55;}
+  .card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;}
+  .card-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--bg3);}
+  .card-badge{font-size:0.62rem;padding:2px 8px;border-radius:10px;letter-spacing:0.08em;text-transform:uppercase;font-weight:500;}
+  .badge-good{background:rgba(63,185,80,0.15);color:var(--accent);}
+  .badge-warn{background:rgba(210,153,34,0.15);color:var(--accent4);}
+  .badge-bad{background:rgba(247,129,102,0.15);color:var(--accent3);}
+  .badge-off{background:var(--bg3);color:var(--text3);}
+  .card-value{font-family:'Fraunces',serif;font-size:2.4rem;font-weight:300;line-height:1;margin-bottom:4px;letter-spacing:-0.03em;}
+  .card-unit{font-size:1rem;color:var(--text2);font-family:'DM Mono',monospace;font-weight:300;}
+  .card-label{font-size:0.7rem;color:var(--text2);letter-spacing:0.08em;text-transform:uppercase;margin-top:8px;}
+  .card-bar{margin-top:12px;height:4px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+  .card-bar-fill{height:100%;border-radius:4px;transition:width 0.6s cubic-bezier(0.4,0,0.2,1);}
+  .card-offline{font-size:0.68rem;color:var(--text3);margin-top:8px;}
+
+  .section{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;}
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+  .section-title{font-family:'Fraunces',serif;font-size:1rem;font-weight:600;display:flex;align-items:center;gap:8px;}
+  .tab-row{display:flex;gap:4px;background:var(--bg3);border-radius:8px;padding:3px;}
+  .tab{background:none;border:none;padding:5px 12px;border-radius:6px;font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--text2);cursor:pointer;transition:all var(--transition);}
+  .tab.active{background:var(--bg2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.2);}
+  canvas{width:100%!important;}
+
+  .sensor-selector{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+  .sensor-pill{padding:4px 12px;border-radius:20px;font-size:0.7rem;border:1px solid var(--border);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all var(--transition);letter-spacing:0.05em;}
+  .sensor-pill.active-h{border-color:#3fb950;color:#3fb950;background:rgba(63,185,80,0.1);}
+  .sensor-pill.active-t{border-color:#f78166;color:#f78166;background:rgba(247,129,102,0.1);}
+  .sensor-pill.active-l{border-color:#d29922;color:#d29922;background:rgba(210,153,34,0.1);}
+  .sensor-pill.active-m{border-color:#58a6ff;color:#58a6ff;background:rgba(88,166,255,0.1);}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media(max-width:700px){.two-col{grid-template-columns:1fr;}}
+
+  .schedule-list{display:flex;flex-direction:column;gap:10px;}
+  .schedule-item{display:flex;align-items:center;gap:12px;background:var(--bg3);border-radius:10px;padding:12px 14px;border:1px solid var(--border);}
+  .schedule-toggle{width:36px;height:20px;background:var(--bg);border:1px solid var(--border);border-radius:10px;position:relative;cursor:pointer;transition:all var(--transition);flex-shrink:0;}
+  .schedule-toggle.on{background:var(--accent);border-color:var(--accent);}
+  .schedule-toggle::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform var(--transition);}
+  .schedule-toggle.on::after{transform:translateX(16px);}
+  .schedule-info{flex:1;}
+  .schedule-time{font-size:0.85rem;font-weight:500;}
+  .schedule-days{font-size:0.68rem;color:var(--text2);margin-top:2px;}
+  .schedule-duration{font-size:0.75rem;color:var(--text3);}
+  .schedule-delete{background:none;border:none;color:var(--text3);cursor:pointer;font-size:1rem;padding:4px;transition:color var(--transition);}
+  .schedule-delete:hover{color:var(--accent3);}
+
+  .add-schedule{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;}
+  .input{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-family:'DM Mono',monospace;font-size:0.8rem;color:var(--text);transition:border-color var(--transition);width:100%;}
+  .input:focus{outline:none;border-color:var(--accent);}
+  .days-picker{display:flex;gap:4px;flex-wrap:wrap;grid-column:1/-1;}
+  .day-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-family:'DM Mono',monospace;font-size:0.68rem;cursor:pointer;transition:all var(--transition);}
+  .day-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  .log-list{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;}
+  .log-list::-webkit-scrollbar{width:4px;}
+  .log-list::-webkit-scrollbar-track{background:var(--bg3);border-radius:2px;}
+  .log-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+  .log-entry{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:7px;background:var(--bg3);font-size:0.72rem;animation:fadeSlide 0.3s ease;}
+  @keyframes fadeSlide{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+  .log-time{color:var(--text3);flex-shrink:0;}
+  .log-vals{color:var(--text2);flex:1;}
+  .log-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity var(--transition);}
+  .modal-overlay.open{opacity:1;pointer-events:all;}
+  .modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:480px;width:90%;box-shadow:var(--card-shadow);transform:translateY(16px);transition:transform var(--transition);}
+  .modal-overlay.open .modal{transform:translateY(0);}
+  .modal-title{font-family:'Fraunces',serif;font-size:1.2rem;margin-bottom:6px;}
+  .modal-sub{font-size:0.75rem;color:var(--text2);margin-bottom:20px;line-height:1.6;}
+  .uuid-list{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+  .uuid-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:var(--bg3);border-radius:8px;padding:10px 14px;font-size:0.72rem;}
+  .uuid-label{color:var(--text2);text-transform:uppercase;letter-spacing:0.06em;white-space:nowrap;}
+  .uuid-val{color:var(--accent);font-size:0.65rem;word-break:break-all;text-align:right;}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;}
+
+  .code-box{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:0.72rem;color:var(--accent);margin-bottom:16px;line-height:1.8;word-break:break-all;}
+  .code-comment{color:var(--text3);}
+
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:0.78rem;z-index:200;transform:translateY(80px);opacity:0;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);max-width:300px;box-shadow:var(--card-shadow);}
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.success{border-left:3px solid var(--accent);}
+  .toast.error{border-left:3px solid var(--accent3);}
+  .toast.info{border-left:3px solid var(--accent2);}
+
+  .ble-warning{background:rgba(210,153,34,0.1);border:1px solid var(--accent4);border-radius:10px;padding:12px 16px;font-size:0.75rem;color:var(--accent4);margin-bottom:20px;display:none;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="header-left">
+      <div class="logo">🌿</div>
+      <div class="header-title">
+        <h1>GrowBox</h1>
+        <span>Monitor v2</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle">
+        <button class="theme-btn" id="btnDark" onclick="setTheme('dark')">🌙 Dark</button>
+        <button class="theme-btn" id="btnLight" onclick="setTheme('light')">☀️ Light</button>
+      </div>
+      <button class="btn btn-download" onclick="downloadApp()">⬇ Download</button>
+      <button class="btn btn-demo" id="demoBtn" onclick="toggleDemo()">▶ Demo</button>
+      <button class="btn btn-primary" id="connectBtn" onclick="openModal()">⚡ Connect</button>
+    </div>
+  </header>
+
+  <div class="ble-warning" id="bleWarning">
+    ⚠ Web Bluetooth not supported here. Use Chrome or Edge on desktop/Android. Demo mode still works.
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span class="status-text" id="statusText">Not connected</span>
+    <span class="status-device" id="statusDevice"></span>
+    <span class="status-time" id="statusTime"></span>
+  </div>
+
+  <!-- ── Sensor Cards ── -->
+  <div class="sensor-grid">
+    <div class="sensor-card active" id="card-h" style="--card-accent:#3fb950">
+      <div class="card-header">
+        <div class="card-icon">💧</div>
+        <span class="card-badge badge-off" id="badge-h">—</span>
+      </div>
+      <div class="card-value" id="val-h">—<span class="card-unit">%</span></div>
+      <div class="card-label">Humidity</div>
+      <div class="card-bar"><div class="card-bar-fill" id="bar-h" style="width:0%;background:#3fb950"></div></div>
+    </div>
+
+    <div class="sensor-card inactive" id="card-t" style="--card-accent:#f78166">
+      <div class="card-header">
+        <div class="card-icon">🌡</div>
+        <span class="card-badge badge-off" id="badge-t">—</span>
+      </div>
+      <div class="card-value" id="val-t">—<span class="card-unit">°C</span></div>
+      <div class="card-label">Temperature</div>
+      <div class="card-bar"><div class="card-bar-fill" id="bar-t" style="width:0%;background:#f78166"></div></div>
+      <div class="card-offline" id="offline-t">Send "t" in JSON to activate</div>
+    </div>
+
+    <div class="sensor-card inactive" id="card-l" style="--card-accent:#d29922">
+      <div class="card-header">
+        <div class="card-icon">☀️</div>
+        <span class="card-badge badge-off" id="badge-l">—</span>
+      </div>
+      <div class="card-value" id="val-l">—<span class="card-unit">lux</span></div>
+      <div class="card-label">Light</div>
+      <div class="card-bar"><div class="card-bar-fill" id="bar-l" style="width:0%;background:#d29922"></div></div>
+      <div class="card-offline" id="offline-l">Send "l" in JSON to activate</div>
+    </div>
+
+    <div class="sensor-card inactive" id="card-m" style="--card-accent:#58a6ff">
+      <div class="card-header">
+        <div class="card-icon">🪴</div>
+        <span class="card-badge badge-off" id="badge-m">—</span>
+      </div>
+      <div class="card-value" id="val-m">—<span class="card-unit">%</span></div>
+      <div class="card-label">Soil Moisture</div>
+      <div class="card-bar"><div class="card-bar-fill" id="bar-m" style="width:0%;background:#58a6ff"></div></div>
+      <div class="card-offline" id="offline-m">Send "m" in JSON to activate</div>
+    </div>
+  </div>
+
+  <!-- ── Chart ── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">📈 History</div>
+      <div class="tab-row">
+        <button class="tab active" onclick="setRange(30,this)">30m</button>
+        <button class="tab" onclick="setRange(60,this)">1h</button>
+        <button class="tab" onclick="setRange(360,this)">6h</button>
+      </div>
+    </div>
+    <div class="sensor-selector">
+      <span class="sensor-pill active-h" id="pill-h" onclick="togglePill('h',this)">💧 Humidity</span>
+      <span class="sensor-pill" id="pill-t" onclick="togglePill('t',this)">🌡 Temp</span>
+      <span class="sensor-pill" id="pill-l" onclick="togglePill('l',this)">☀️ Light</span>
+      <span class="sensor-pill" id="pill-m" onclick="togglePill('m',this)">🪴 Soil</span>
+    </div>
+    <canvas id="chart" height="200"></canvas>
+  </div>
+
+  <!-- ── Schedule + Log ── -->
+  <div class="two-col">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">🚿 Watering Schedule</div>
+      </div>
+      <div class="schedule-list" id="scheduleList"></div>
+      <div class="add-schedule">
+        <input class="input" type="time" id="schedTime" value="08:00">
+        <input class="input" type="number" id="schedDur" placeholder="Duration (sec)" min="1" max="600" value="30">
+        <div class="days-picker" id="dayPicker"></div>
+        <button class="btn btn-primary" style="grid-column:1/-1" onclick="addSchedule()">+ Add Schedule</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">📋 Reading Log</div>
+        <button class="btn btn-ghost" style="font-size:0.7rem;padding:5px 10px" onclick="clearLog()">Clear</button>
+      </div>
+      <div class="log-list" id="logList">
+        <div style="font-size:0.72rem;color:var(--text3);text-align:center;padding:20px">No readings yet</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── JSON Reference ── -->
+  <div class="section" style="margin-top:20px">
+    <div class="section-header">
+      <div class="section-title">📡 ESP32 JSON Reference</div>
+    </div>
+    <div class="code-box">
+      <span class="code-comment">// Minimal — just humidity</span><br>
+      {"h": 65.3}<br><br>
+      <span class="code-comment">// With temperature</span><br>
+      {"h": 65.3, "t": 22.1}<br><br>
+      <span class="code-comment">// Full — all sensors</span><br>
+      {"h": 65.3, "t": 22.1, "l": 4200, "m": 58.0}
+    </div>
+    <div style="font-size:0.72rem;color:var(--text2);line-height:1.8">
+      <strong style="color:var(--text)">h</strong> = humidity %  &nbsp;·&nbsp;
+      <strong style="color:var(--text)">t</strong> = temperature °C  &nbsp;·&nbsp;
+      <strong style="color:var(--text)">l</strong> = light lux  &nbsp;·&nbsp;
+      <strong style="color:var(--text)">m</strong> = soil moisture %<br>
+      Cards activate automatically when they receive their first value. All fields are optional.
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- BLE Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title">Connect ESP32 via BLE</div>
+    <div class="modal-sub">Power on your ESP32 and make sure it's advertising. The app will scan for devices matching the service UUID below.</div>
+    <div class="uuid-list">
+      <div class="uuid-row">
+        <span class="uuid-label">Service UUID</span>
+        <span class="uuid-val">4fafc201-1fb5-459e-8fcc-c5c9c331914b</span>
+      </div>
+      <div class="uuid-row">
+        <span class="uuid-label">Characteristic</span>
+        <span class="uuid-val">beb5483e-36e1-4688-b7f5-ea07361b26a8</span>
+      </div>
+    </div>
+    <div class="code-box" style="font-size:0.68rem;margin-bottom:20px">
+      <span class="code-comment">// Arduino minimal notify example</span><br>
+      BLECharacteristic *c = svc->createCharacteristic(<br>
+      &nbsp;&nbsp;"beb5483e-...", BLECharacteristic::PROPERTY_NOTIFY);<br>
+      c->setValue("{\"h\":65.3,\"t\":22.1}");<br>
+      c->notify();
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalConnectBtn" onclick="startBLE()">
+        <span id="modalBtnText">Scan &amp; Connect</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════
+//  CONFIG — edit these to match your ESP32 firmware
+// ════════════════════════════════════════════════
+const BLE_SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+const BLE_CHAR_UUID    = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+
+// ════════════════════════════════════════════════
+//  SENSOR CONFIG — add/remove sensors here freely
+//  Keys must match JSON keys sent by ESP32
+// ════════════════════════════════════════════════
+const SENSORS = {
+  h: { label:'Humidity',    unit:'%',   min:0,  max:100,  good:[40,70],   warn:[30,80],   color:'#3fb950' },
+  t: { label:'Temperature', unit:'°C',  min:0,  max:50,   good:[18,28],   warn:[15,35],   color:'#f78166' },
+  l: { label:'Light',       unit:'lux', min:0,  max:10000,good:[2000,8000],warn:[500,9500],color:'#d29922' },
+  m: { label:'Soil',        unit:'%',   min:0,  max:100,  good:[40,70],   warn:[25,80],   color:'#58a6ff' },
+};
+
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+let bleDevice=null, bleChar=null, reconnectTimer=null;
+let demoActive=false, demoInterval=null;
+let readings=[];
+let chartRangeMin=30;
+let activePills={h:true,t:false,l:false,m:false};
+let schedules=JSON.parse(localStorage.getItem('gb_schedules')||'[]');
+const DAYS=['Su','Mo','Tu','We','Th','Fr','Sa'];
+let newSchedDays=[1,2,3,4,5];
+
+// ════════════════════════════════════════════════
+//  THEME
+// ════════════════════════════════════════════════
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('btnDark').classList.toggle('active',t==='dark');
+  document.getElementById('btnLight').classList.toggle('active',t==='light');
+  localStorage.setItem('gb_theme',t);
+  redrawChart();
+}
+(function(){setTheme(localStorage.getItem('gb_theme')||'dark');})();
+
+// ════════════════════════════════════════════════
+//  BLE
+// ════════════════════════════════════════════════
+function checkBLE(){
+  if(!navigator.bluetooth){
+    document.getElementById('bleWarning').style.display='block';
+    document.getElementById('connectBtn').disabled=true;
+    document.getElementById('connectBtn').style.opacity='0.4';
+  }
+}
+checkBLE();
+
+function openModal(){document.getElementById('modal').classList.add('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+async function startBLE(){
+  const btnTxt=document.getElementById('modalBtnText');
+  btnTxt.innerHTML='<span class="spinner"></span> Scanning…';
+  document.getElementById('modalConnectBtn').disabled=true;
+  try{
+    bleDevice=await navigator.bluetooth.requestDevice({
+      filters:[{services:[BLE_SERVICE_UUID]}],
+      optionalServices:[BLE_SERVICE_UUID]
+    });
+    bleDevice.addEventListener('gattserverdisconnected',onDisconnected);
+    btnTxt.innerHTML='<span class="spinner"></span> Connecting…';
+    const server=await bleDevice.gatt.connect();
+    const service=await server.getPrimaryService(BLE_SERVICE_UUID);
+    bleChar=await service.getCharacteristic(BLE_CHAR_UUID);
+    await bleChar.startNotifications();
+    bleChar.addEventListener('characteristicvaluechanged',onBLEData);
+    closeModal();
+    setStatus('connected',bleDevice.name||'ESP32');
+    showToast('✅ Connected to '+(bleDevice.name||'ESP32'),'success');
+  }catch(e){
+    if(e.name!=='NotFoundError') showToast('Connection failed: '+e.message,'error');
+  }
+  btnTxt.textContent='Scan & Connect';
+  document.getElementById('modalConnectBtn').disabled=false;
+}
+
+function onDisconnected(){
+  bleChar=null;
+  setStatus('disconnected');
+  showToast('⚠ Disconnected — retrying in 4s…','error');
+  clearTimeout(reconnectTimer);
+  reconnectTimer=setTimeout(async()=>{
+    if(!bleDevice) return;
+    try{
+      const server=await bleDevice.gatt.connect();
+      const service=await server.getPrimaryService(BLE_SERVICE_UUID);
+      bleChar=await service.getCharacteristic(BLE_CHAR_UUID);
+      await bleChar.startNotifications();
+      bleChar.addEventListener('characteristicvaluechanged',onBLEData);
+      setStatus('connected',bleDevice.name||'ESP32');
+      showToast('🔄 Reconnected','success');
+    }catch(e){showToast('Reconnect failed: '+e.message,'error');}
+  },4000);
+}
+
+function onBLEData(event){
+  const raw=new TextDecoder('utf-8').decode(event.target.value);
+  try{processReading(JSON.parse(raw));}
+  catch(e){showToast('Bad JSON from device','error');}
+}
+
+// ════════════════════════════════════════════════
+//  DATA PROCESSING
+// ════════════════════════════════════════════════
+function processReading(data){
+  const ts=Date.now();
+  const r={ts};
+  let hasData=false;
+  Object.keys(SENSORS).forEach(k=>{
+    if(data[k]!==undefined&&data[k]!==null){
+      r[k]=parseFloat(data[k]);
+      hasData=true;
+      updateCard(k,r[k]);
+      if(!activePills[k]){
+        activePills[k]=true;
+        const pill=document.getElementById('pill-'+k);
+        if(pill) pill.classList.add('active-'+k);
+      }
+    }
+  });
+  if(hasData){
+    readings.push(r);
+    const cutoff=ts-6*60*60*1000;
+    readings=readings.filter(x=>x.ts>=cutoff);
+    addLog(r);
+    redrawChart();
+    document.getElementById('statusTime').textContent=
+      new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }
+}
+
+function updateCard(k,val){
+  const s=SENSORS[k];
+  const card=document.getElementById('card-'+k);
+  const valEl=document.getElementById('val-'+k);
+  const barEl=document.getElementById('bar-'+k);
+  const badgeEl=document.getElementById('badge-'+k);
+  const offEl=document.getElementById('offline-'+k);
+  card.classList.remove('inactive'); card.classList.add('active');
+  if(offEl) offEl.style.display='none';
+  valEl.innerHTML=val.toFixed(k==='l'?0:1)+'<span class="card-unit">'+s.unit+'</span>';
+  const pct=Math.min(100,Math.max(0,(val-s.min)/(s.max-s.min)*100));
+  barEl.style.width=pct+'%';
+  let cls,label;
+  if(val>=s.good[0]&&val<=s.good[1]){cls='badge-good';label='Good';}
+  else if(val>=s.warn[0]&&val<=s.warn[1]){cls='badge-warn';label=val<s.good[0]?'Low':'High';}
+  else{cls='badge-bad';label=val<s.warn[0]?'Too Low':'Too High';}
+  badgeEl.className='card-badge '+cls;
+  badgeEl.textContent=label;
+}
+
+// ════════════════════════════════════════════════
+//  CHART
+// ════════════════════════════════════════════════
+let chartObj=null;
+function getChartColors(){
+  const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  return{grid:isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)',text:isDark?'#8b949e':'#4a6741'};
+}
+function redrawChart(){
+  if(!window.Chart) return;
+  const canvas=document.getElementById('chart');
+  const ctx=canvas.getContext('2d');
+  const colors=getChartColors();
+  const cutoff=Date.now()-chartRangeMin*60*1000;
+  const data=readings.filter(r=>r.ts>=cutoff);
+  if(chartObj){chartObj.destroy();chartObj=null;}
+  const labels=data.map(r=>{
+    const d=new Date(r.ts);
+    return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')+':'+d.getSeconds().toString().padStart(2,'0');
+  });
+  const datasets=Object.keys(activePills).filter(k=>activePills[k]).map(k=>({
+    label:SENSORS[k].label,
+    data:data.map(r=>r[k]!==undefined?r[k]:null),
+    borderColor:SENSORS[k].color,
+    backgroundColor:SENSORS[k].color+'20',
+    borderWidth:2,pointRadius:3,pointHoverRadius:5,tension:0.4,spanGaps:false,fill:true
+  }));
+  const bg2=getComputedStyle(document.documentElement).getPropertyValue('--bg2').trim();
+  const border=getComputedStyle(document.documentElement).getPropertyValue('--border').trim();
+  chartObj=new Chart(ctx,{
+    type:'line',data:{labels,datasets},
+    options:{
+      responsive:true,animation:{duration:300},
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{labels:{color:colors.text,font:{family:'DM Mono',size:11},boxWidth:12}},
+        tooltip:{backgroundColor:bg2,borderColor:border,borderWidth:1,titleColor:colors.text,bodyColor:colors.text,titleFont:{family:'DM Mono',size:11},bodyFont:{family:'DM Mono',size:11}}
+      },
+      scales:{
+        x:{ticks:{color:colors.text,font:{family:'DM Mono',size:10},maxTicksLimit:8},grid:{color:colors.grid}},
+        y:{ticks:{color:colors.text,font:{family:'DM Mono',size:10}},grid:{color:colors.grid}}
+      }
+    }
+  });
+}
+function setRange(min,el){
+  chartRangeMin=min;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); redrawChart();
+}
+function togglePill(k,el){
+  activePills[k]=!activePills[k];
+  if(activePills[k])el.classList.add('active-'+k);
+  else el.classList.remove('active-'+k);
+  redrawChart();
+}
+
+// ════════════════════════════════════════════════
+//  STATUS
+// ════════════════════════════════════════════════
+function setStatus(state,deviceName){
+  const dot=document.getElementById('statusDot');
+  const txt=document.getElementById('statusText');
+  const dev=document.getElementById('statusDevice');
+  dot.className='status-dot'; dev.textContent='';
+  if(state==='connected'){dot.classList.add('connected');txt.textContent='Connected';dev.textContent=deviceName||'';}
+  else if(state==='demo'){dot.classList.add('demo');txt.textContent='Demo mode — simulated data';}
+  else{txt.textContent='Not connected';}
+}
+
+// ════════════════════════════════════════════════
+//  DEMO
+// ════════════════════════════════════════════════
+function toggleDemo(){
+  demoActive=!demoActive;
+  const btn=document.getElementById('demoBtn');
+  if(demoActive){
+    btn.textContent='⏹ Stop Demo';btn.classList.add('active');
+    setStatus('demo');runDemo();
+  }else{
+    btn.textContent='▶ Demo';btn.classList.remove('active');
+    clearInterval(demoInterval);setStatus('disconnected');
+  }
+}
+function runDemo(){
+  let h=60,t=22.5,l=4500,m=55;
+  demoInterval=setInterval(()=>{
+    h=clamp(h+(Math.random()-.5)*3,20,90);
+    t=clamp(t+(Math.random()-.5)*.5,15,35);
+    l=clamp(l+(Math.random()-.5)*400,0,10000);
+    m=clamp(m+(Math.random()-.5)*2,10,90);
+    processReading({h,t,l,m});
+  },2000);
+}
+function clamp(v,lo,hi){return Math.min(hi,Math.max(lo,v));}
+
+// ════════════════════════════════════════════════
+//  LOG
+// ════════════════════════════════════════════════
+function addLog(r){
+  const list=document.getElementById('logList');
+  const empty=list.querySelector('div[style]');
+  if(empty) list.innerHTML='';
+  const entry=document.createElement('div');
+  entry.className='log-entry';
+  const time=new Date(r.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const vals=Object.keys(SENSORS).filter(k=>r[k]!==undefined)
+    .map(k=>SENSORS[k].label.slice(0,1).toLowerCase()+':'+r[k].toFixed(k==='l'?0:1)+SENSORS[k].unit).join('  ');
+  entry.innerHTML=`<div class="log-dot"></div><span class="log-time">${time}</span><span class="log-vals">${vals}</span>`;
+  list.insertBefore(entry,list.firstChild);
+  while(list.children.length>100) list.removeChild(list.lastChild);
+}
+function clearLog(){
+  document.getElementById('logList').innerHTML='<div style="font-size:0.72rem;color:var(--text3);text-align:center;padding:20px">No readings yet</div>';
+}
+
+// ════════════════════════════════════════════════
+//  SCHEDULE
+// ════════════════════════════════════════════════
+function renderDayPicker(){
+  const el=document.getElementById('dayPicker');
+  el.innerHTML='';
+  DAYS.forEach((d,i)=>{
+    const btn=document.createElement('button');
+    btn.className='day-btn'+(newSchedDays.includes(i)?' on':'');
+    btn.textContent=d;
+    btn.onclick=()=>{
+      if(newSchedDays.includes(i))newSchedDays=newSchedDays.filter(x=>x!==i);
+      else newSchedDays.push(i);
+      btn.classList.toggle('on');
+    };
+    el.appendChild(btn);
+  });
+}
+function addSchedule(){
+  const time=document.getElementById('schedTime').value;
+  const dur=parseInt(document.getElementById('schedDur').value);
+  if(!time||isNaN(dur)||dur<1){showToast('Fill in time and duration','error');return;}
+  if(!newSchedDays.length){showToast('Select at least one day','error');return;}
+  schedules.push({id:Date.now(),time,dur,days:[...newSchedDays].sort(),on:true});
+  saveSchedules();renderSchedules();showToast('Schedule added','success');
+}
+function renderSchedules(){
+  const list=document.getElementById('scheduleList');
+  if(!schedules.length){list.innerHTML='<div style="font-size:0.72rem;color:var(--text3);padding:8px 0">No schedules yet</div>';return;}
+  list.innerHTML='';
+  schedules.forEach(s=>{
+    const item=document.createElement('div');
+    item.className='schedule-item';
+    const dayStr=s.days.map(d=>DAYS[d]).join(', ');
+    item.innerHTML=`
+      <div class="schedule-toggle ${s.on?'on':''}" onclick="toggleSched(${s.id})"></div>
+      <div class="schedule-info">
+        <div class="schedule-time">${s.time}</div>
+        <div class="schedule-days">${dayStr}</div>
+      </div>
+      <div class="schedule-duration">${s.dur}s</div>
+      <button class="schedule-delete" onclick="deleteSched(${s.id})">✕</button>`;
+    list.appendChild(item);
+  });
+}
+function toggleSched(id){schedules=schedules.map(s=>s.id===id?{...s,on:!s.on}:s);saveSchedules();renderSchedules();}
+function deleteSched(id){schedules=schedules.filter(s=>s.id!==id);saveSchedules();renderSchedules();}
+function saveSchedules(){localStorage.setItem('gb_schedules',JSON.stringify(schedules));}
+
+// ════════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════════
+let toastTimeout;
+function showToast(msg,type='info'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show '+type;
+  clearTimeout(toastTimeout);
+  toastTimeout=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ════════════════════════════════════════════════
+//  DOWNLOAD — saves current page as HTML file
+// ════════════════════════════════════════════════
+function downloadApp(){
+  const html=document.documentElement.outerHTML;
+  const blob=new Blob(['<!DOCTYPE html>\n'+html],{type:'text/html'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='growbox-monitor.html';
+  a.click();
+  showToast('⬇ Downloading…','info');
+}
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+  s.onload=()=>redrawChart();
+  document.head.appendChild(s);
+  renderSchedules();
+  renderDayPicker();
+});
+
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+</script>
+</body>
+</html>
